@@ -1,0 +1,5 @@
+{
+  "buildType": "apk",
+  "releaseChannel": "default",
+  "distribution": "store"
+}

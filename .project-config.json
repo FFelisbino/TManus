@@ -1,0 +1,43 @@
+{
+  "build_command": "pnpm run build",
+  "capabilities": [
+    "server",
+    "db",
+    "user"
+  ],
+  "dev_command": "pnpm run dev",
+  "env_vars": {
+    "DATABASE_URL": "mysql://4V361tipabxGbc9.root:SXYH39lM7Z7nvVfiF7g1@gateway03.us-east-1.prod.aws.tidbcloud.com:4000/a2GXzYHXHJGtudACkJgJZg?ssl={\"rejectUnauthorized\":true}"
+  },
+  "experiments": [
+    "no_db_push"
+  ],
+  "git_remote": {
+    "repo_url": "s3://vida-prod-gitrepo/webdev-git/310519663684455960/a2GXzYHXHJGtudACkJgJZg",
+    "access_key_id": "ASIAZV3A2ECZMUKIFNOG",
+    "secret_access_key": "KwT3CLk7pyYQxBhRJzxdDl3SQMPwQx5Ld9mcAx+/",
+    "session_token": "IQoJb3JpZ2luX2VjELH//////////wEaCXVzLWVhc3QtMSJGMEQCID0nGHrrM5xT4JGdij7wCB1QRu4nuYBGzN9GPkN3SC+6AiB3+nobv4q1R5Hti9P8t6btabWrzwLmRf/Yyl8335WScSr2Awh5EAQaDDY2NTM4NjA5ODg2NiIMrDTnC1afzHlPJFgDKtMDireWOg2gwD8dy2MjsDhozIdgn7EXvdW/dRRS02z1w7dDwdEVzYwHa0n/6CMFA9kjz6eupPABQploVxixpOM/CjKyIycEYv39/vjoML6091DHJ6mQn7lOEp4issxbbRjuvDKStWcw5npeNypWhaJEbCbQFnjPyPjuUaBCBsP+g/xta+kr+x67PCcLBoKsTNK8VyNkmBsnE/ZfkpxsXcty64X4AUSuRRNzJcUoSvLWF7k8Dg65JRkWbNnKw+k/6AC7y89E7XxftYCJxAw8WBcutyMI50sHxpdlN6wWn75oNgREydU5Y4r/BRd+1obr/cbsNBgnQKtuWlC66xGsPdb5Gxkw+jjbjBB1oDakg4uIH74i5fDQ61sWyZYbXT3e/FkWk55gndfPXiDwZznKIgh80LcZHIUa4JQDbtxDD3w6BwjRg7Dtto9N8pTGqmBleOmfqDSPTf35d890JAOkm6gguV7Mht+3vi0t3wkfx4BfzTPIfJsu1fYdEqjSEOeqSJfY8X3749ziPZAn/QPlqq/+NjnjCgucL/MOJV4UrnEOHEjfWjqIbHgVTLiEh2IpzBISFNa+h8IhEk2bAEOerouCjjZviJ24m3vP5GgKCIBySgwU8RQwyenF0QY6ngGhpMuygXCQDCAx9eaAoRwR02L5vbNHTdadOl5aN8cbvr9KuPfNd+ehu6alZSHgZzzJO5jUHGZzqouFsSFWTvgKuDlHQoQu55jjDvlqzuY0nTS2yLdz7pUFyHeqEMc2oPu+M9wsLU2egc3ePjBvqgIgDIy5EHr8yUTFXMTj4xW+OSKo4Wpp9lEWvzgzVW7Dptix1pTMzes7Cli+xgNVAA==",
+    "expiration": "2026-06-17T04:07:37.000Z"
+  },
+  "name": "instagram-giveaway-master",
+  "path": "/home/ubuntu/instagram-giveaway-master",
+  "port": 3000,
+  "secrets": {
+    "BUILT_IN_FORGE_API_KEY": "e4cTSkQhveyWUbhccjMg2f",
+    "BUILT_IN_FORGE_API_URL": "https://forge.manus.ai",
+    "JWT_SECRET": "K9bSN7crAaRqVRqnmXQ7XF",
+    "OAUTH_SERVER_URL": "https://api.manus.im",
+    "OWNER_NAME": "Fernando Felisbino",
+    "OWNER_OPEN_ID": "6yEqmj3m74u39bj3Ssa5kM",
+    "VITE_ANALYTICS_ENDPOINT": "https://manus-analytics.com",
+    "VITE_ANALYTICS_WEBSITE_ID": "984e2738-ca6c-4e94-bbd8-2bef66341977",
+    "VITE_APP_ID": "a2GXzYHXHJGtudACkJgJZg",
+    "VITE_APP_LOGO": "",
+    "VITE_APP_TITLE": "Instagram Giveaway Master Web",
+    "VITE_FRONTEND_FORGE_API_KEY": "8X6s2vRbg39CMmFjwCATxU",
+    "VITE_FRONTEND_FORGE_API_URL": "https://forge.manus.ai",
+    "VITE_OAUTH_PORTAL_URL": "https://manus.im"
+  },
+  "template_id": "web-db-user",
+  "test_command": "pnpm test"
+}
