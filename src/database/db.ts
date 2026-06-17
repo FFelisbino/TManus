@@ -1,7 +1,29 @@
 import * as SQLite from 'expo-sqlite';
+import * as SecureStore from 'expo-secure-store';
+import CryptoJS from 'crypto-js';
 import { InstagramProfile, Comment, DelayConfig, CommentHistory, PostingSession } from '../types';
 
 const db = SQLite.openDatabaseSync('giveaway_master.db');
+
+const ENCRYPTION_KEY_ALIAS = 'db_encryption_key';
+
+async function getEncryptionKey(): Promise<string> {
+  let key = await SecureStore.getItemAsync(ENCRYPTION_KEY_ALIAS);
+  if (!key) {
+    key = CryptoJS.lib.WordArray.random(32).toString();
+    await SecureStore.setItemAsync(ENCRYPTION_KEY_ALIAS, key);
+  }
+  return key;
+}
+
+export function encryptValue(value: string, key: string): string {
+  return CryptoJS.AES.encrypt(value, key).toString();
+}
+
+export function decryptValue(ciphertext: string, key: string): string {
+  const bytes = CryptoJS.AES.decrypt(ciphertext, key);
+  return bytes.toString(CryptoJS.enc.Utf8);
+}
 
 export async function initializeDatabase() {
   try {
@@ -74,13 +96,27 @@ export async function initializeDatabase() {
 // Profile operations
 export async function addProfile(profile: InstagramProfile): Promise<void> {
   try {
+    const key = await getEncryptionKey();
+    const encryptedPassword = encryptValue(profile.password, key);
     await db.runAsync(
       'INSERT INTO profiles (id, username, password, sessionId, createdAt) VALUES (?, ?, ?, ?, ?)',
-      [profile.id, profile.username, profile.password, profile.sessionId || null, profile.createdAt]
+      [profile.id, profile.username, encryptedPassword, profile.sessionId || null, profile.createdAt]
     );
   } catch (error) {
     console.error('Error adding profile:', error);
     throw error;
+  }
+}
+
+export async function getDecryptedPassword(profileId: string): Promise<string | null> {
+  try {
+    const profile = await getProfileById(profileId);
+    if (!profile) return null;
+    const key = await getEncryptionKey();
+    return decryptValue(profile.password, key);
+  } catch (error) {
+    console.error('Error decrypting password:', error);
+    return null;
   }
 }
 

@@ -1,8 +1,9 @@
 import axios from 'axios';
 import * as SecureStore from 'expo-secure-store';
 
-const INSTAGRAM_BASE_URL = 'https://www.instagram.com';
-const INSTAGRAM_API_URL = 'https://www.instagram.com/api/v1';
+const INSTAGRAM_BASE_URL = process.env.INSTAGRAM_BASE_URL || 'https://www.instagram.com';
+const INSTAGRAM_API_URL = process.env.INSTAGRAM_API_URL || 'https://www.instagram.com/api/v1';
+const IG_APP_ID = process.env.INSTAGRAM_APP_ID || '936619743392459';
 
 interface LoginResponse {
   status: string;
@@ -25,7 +26,7 @@ export class InstagramAuthService {
         baseURL: INSTAGRAM_API_URL,
         headers: {
           'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-          'X-IG-App-ID': '936619743392459',
+          'X-IG-App-ID': IG_APP_ID,
           'X-ASBD-ID': '129272',
           'Content-Type': 'application/x-www-form-urlencoded',
         },
