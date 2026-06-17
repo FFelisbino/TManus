@@ -1,13 +1,13 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
-import { instagramAuthService } from '../services/instagramAuth';
+import React, { createContext, useContext, useState } from 'react';
+import { instagramAuthService, AuthResult } from '../services/instagramAuth';
 
 interface AuthContextType {
   isAuthenticated: boolean;
   username: string | null;
   userId: string | null;
-  login: (username: string, password: string) => Promise<boolean>;
-  logout: () => Promise<void>;
-  restoreSession: (username: string) => Promise<boolean>;
+  login: (username: string, password: string) => Promise<AuthResult<void>>;
+  logout: () => Promise<AuthResult<void>>;
+  restoreSession: (username: string) => Promise<AuthResult<void>>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -17,33 +17,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [username, setUsername] = useState<string | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
 
-  const login = async (user: string, password: string): Promise<boolean> => {
-    const success = await instagramAuthService.login(user, password);
-    if (success) {
+  const login = async (user: string, password: string): Promise<AuthResult<void>> => {
+    const result = await instagramAuthService.login(user, password);
+    if (result.ok) {
       setIsAuthenticated(true);
       setUsername(instagramAuthService.getUsername());
       setUserId(instagramAuthService.getUserId());
     }
-    return success;
+    return result;
   };
 
-  const logout = async () => {
+  const logout = async (): Promise<AuthResult<void>> => {
+    let result: AuthResult<void> = { ok: true, data: undefined };
     if (username) {
-      await instagramAuthService.logout(username);
+      result = await instagramAuthService.logout(username);
     }
     setIsAuthenticated(false);
     setUsername(null);
     setUserId(null);
+    return result;
   };
 
-  const restoreSession = async (user: string): Promise<boolean> => {
-    const success = await instagramAuthService.restoreSession(user);
-    if (success) {
+  const restoreSession = async (user: string): Promise<AuthResult<void>> => {
+    const result = await instagramAuthService.restoreSession(user);
+    if (result.ok) {
       setIsAuthenticated(true);
       setUsername(instagramAuthService.getUsername());
       setUserId(instagramAuthService.getUserId());
     }
-    return success;
+    return result;
   };
 
   return (

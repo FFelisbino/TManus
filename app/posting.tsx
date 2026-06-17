@@ -10,7 +10,7 @@ import {
   ActivityIndicator,
 } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
-import { getComments, getDelayConfig, addCommentHistory, createPostingSession } from '../src/database/db';
+import { getComments, getDelayConfig, addCommentHistory, createPostingSession, updatePostingSession } from '../src/database/db';
 import { instagramCommentsService } from '../src/services/instagramComments';
 import { nanoid } from 'nanoid';
 import { PostingSession } from '../src/types';
@@ -51,13 +51,14 @@ export default function PostingScreen() {
 
       // Get post info
       setProgress('Obtendo informações da postagem...');
-      const postInfo = await instagramCommentsService.getPostInfo(postUrl);
+      const postInfoResult = await instagramCommentsService.getPostInfo(postUrl);
 
-      if (!postInfo) {
-        Alert.alert('Erro', 'Não foi possível acessar a postagem. Verifique a URL.');
+      if (!postInfoResult.ok) {
+        Alert.alert('Erro', postInfoResult.message);
         setIsPosting(false);
         return;
       }
+      const postInfo = postInfoResult.data;
 
       // Create posting session
       const newSessionId = nanoid();
@@ -82,14 +83,14 @@ export default function PostingScreen() {
         const comment = comments[i];
         setProgress(`Postando comentário ${i + 1}/${comments.length}...`);
 
-        const success = await instagramCommentsService.postCommentWithDelay(
+        const commentResult = await instagramCommentsService.postCommentWithDelay(
           postInfo.mediaId,
           comment.text,
           delayConfig.minDelay,
           delayConfig.maxDelay
         );
 
-        if (success) {
+        if (commentResult.ok) {
           successCount++;
           await addCommentHistory({
             id: nanoid(),
@@ -108,8 +109,13 @@ export default function PostingScreen() {
             commentText: comment.text,
             timestamp: Date.now(),
             status: 'failed',
-            errorMessage: 'Falha ao postar comentário',
+            errorMessage: commentResult.message,
           });
+
+          if (commentResult.code === 'RATE_LIMITED' || commentResult.code === 'NOT_AUTHENTICATED') {
+            setProgress(`Interrompido: ${commentResult.message}`);
+            break;
+          }
         }
       }
 
@@ -119,9 +125,18 @@ export default function PostingScreen() {
       // Reset form
       setPostUrl('');
       setIsPosting(false);
+      // Update session status
+      await updatePostingSession({
+        ...session,
+        endTime: Date.now(),
+        successfulComments: successCount,
+        failedComments: failCount,
+        status: 'completed',
+      });
     } catch (error) {
       console.error('Error posting comments:', error);
-      Alert.alert('Erro', 'Ocorreu um erro ao postar comentários');
+      const message = error instanceof Error ? error.message : 'Ocorreu um erro inesperado ao postar comentários.';
+      Alert.alert('Erro', message);
       setIsPosting(false);
     }
   };

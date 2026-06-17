@@ -28,9 +28,9 @@ export default function LoginScreen() {
 
     setLoading(true);
     try {
-      const success = await instagramAuthService.login(username, password);
+      const result = await instagramAuthService.login(username, password);
 
-      if (success) {
+      if (result.ok) {
         // Save profile to database
         await addProfile({
           id: nanoid(),
@@ -43,11 +43,12 @@ export default function LoginScreen() {
         Alert.alert('Sucesso', 'Login realizado com sucesso!');
         router.replace('/home');
       } else {
-        Alert.alert('Erro', 'Falha ao fazer login. Verifique suas credenciais.');
+        Alert.alert('Erro', result.message);
       }
     } catch (error) {
-      Alert.alert('Erro', 'Ocorreu um erro ao fazer login');
-      console.error(error);
+      const message = error instanceof Error ? error.message : 'Ocorreu um erro inesperado ao fazer login.';
+      Alert.alert('Erro', message);
+      console.error('Login error:', error);
     } finally {
       setLoading(false);
     }

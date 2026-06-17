@@ -1,7 +1,40 @@
-import axios from 'axios';
+import axios, { AxiosError } from 'axios';
 import { instagramAuthService } from './instagramAuth';
 
 const INSTAGRAM_API_URL = 'https://www.instagram.com/api/v1';
+
+export type CommentErrorCode =
+  | 'INVALID_URL'
+  | 'NOT_AUTHENTICATED'
+  | 'NETWORK_ERROR'
+  | 'RATE_LIMITED'
+  | 'POST_NOT_FOUND'
+  | 'COMMENT_FAILED'
+  | 'UNKNOWN';
+
+export type CommentResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; code: CommentErrorCode; message: string };
+
+function classifyCommentError(error: unknown): { code: CommentErrorCode; message: string } {
+  if (error instanceof AxiosError) {
+    if (!error.response) {
+      return { code: 'NETWORK_ERROR', message: 'Sem conexão com o Instagram. Verifique sua internet.' };
+    }
+    const status = error.response.status;
+    if (status === 429) {
+      return { code: 'RATE_LIMITED', message: 'Muitas requisições. Aguarde antes de tentar novamente.' };
+    }
+    if (status === 404) {
+      return { code: 'POST_NOT_FOUND', message: 'Postagem não encontrada.' };
+    }
+    if (status === 401 || status === 403) {
+      return { code: 'NOT_AUTHENTICATED', message: 'Sessão expirada. Faça login novamente.' };
+    }
+    return { code: 'UNKNOWN', message: `Erro do Instagram (HTTP ${status}).` };
+  }
+  return { code: 'UNKNOWN', message: error instanceof Error ? error.message : 'Erro desconhecido.' };
+}
 
 interface PostInfo {
   id: string;
@@ -21,13 +54,12 @@ export class InstagramCommentsService {
     },
   });
 
-  async getPostInfo(postUrl: string): Promise<PostInfo | null> {
+  async getPostInfo(postUrl: string): Promise<CommentResult<PostInfo>> {
     try {
       // Extract shortcode from URL
       const shortcodeMatch = postUrl.match(/\/p\/([^/?]+)/);
       if (!shortcodeMatch) {
-        console.error('Invalid Instagram post URL');
-        return null;
+        return { ok: false, code: 'INVALID_URL', message: 'URL do Instagram inválida. Use o formato: instagram.com/p/...' };
       }
 
       const shortcode = shortcodeMatch[1];
@@ -42,22 +74,25 @@ export class InstagramCommentsService {
       if (response.data.status === 'ok' && response.data.items && response.data.items[0]) {
         const item = response.data.items[0];
         return {
-          id: item.id,
-          mediaId: item.pk,
-          caption: item.caption?.text || '',
-          likeCount: item.like_count || 0,
-          commentCount: item.comment_count || 0,
+          ok: true,
+          data: {
+            id: item.id,
+            mediaId: item.pk,
+            caption: item.caption?.text || '',
+            likeCount: item.like_count || 0,
+            commentCount: item.comment_count || 0,
+          },
         };
       }
 
-      return null;
+      return { ok: false, code: 'POST_NOT_FOUND', message: 'Postagem não encontrada ou inacessível.' };
     } catch (error) {
       console.error('Error getting post info:', error);
-      return null;
+      return { ok: false, ...classifyCommentError(error) };
     }
   }
 
-  async getPostComments(mediaId: string): Promise<any[]> {
+  async getPostComments(mediaId: string): Promise<CommentResult<unknown[]>> {
     try {
       const response = await this.client.get(`/media/${mediaId}/comments/`, {
         headers: {
@@ -66,21 +101,25 @@ export class InstagramCommentsService {
       });
 
       if (response.data.status === 'ok' && response.data.comments) {
-        return response.data.comments;
+        return { ok: true, data: response.data.comments };
       }
 
-      return [];
+      return { ok: true, data: [] };
     } catch (error) {
       console.error('Error getting post comments:', error);
-      return [];
+      return { ok: false, ...classifyCommentError(error) };
     }
   }
 
-  async postComment(mediaId: string, commentText: string): Promise<boolean> {
+  async postComment(mediaId: string, commentText: string): Promise<CommentResult<void>> {
     try {
       if (!instagramAuthService.isAuthenticated()) {
-        console.error('Not authenticated');
-        return false;
+        return { ok: false, code: 'NOT_AUTHENTICATED', message: 'Sessão expirada. Faça login novamente.' };
+      }
+
+      const csrfResult = await this.getCsrfToken();
+      if (!csrfResult.ok) {
+        return csrfResult;
       }
 
       const response = await this.client.post(
@@ -91,19 +130,22 @@ export class InstagramCommentsService {
         {
           headers: {
             Cookie: `sessionid=${instagramAuthService.getSessionId()}`,
-            'X-CSRFToken': await this.getCsrfToken(),
+            'X-CSRFToken': csrfResult.data,
           },
         }
       );
 
-      return response.data.status === 'ok';
+      if (response.data.status === 'ok') {
+        return { ok: true, data: undefined };
+      }
+      return { ok: false, code: 'COMMENT_FAILED', message: 'Instagram rejeitou o comentário.' };
     } catch (error) {
       console.error('Error posting comment:', error);
-      return false;
+      return { ok: false, ...classifyCommentError(error) };
     }
   }
 
-  async getCsrfToken(): Promise<string> {
+  async getCsrfToken(): Promise<CommentResult<string>> {
     try {
       const response = await this.client.get('/accounts/login/', {
         headers: {
@@ -111,10 +153,14 @@ export class InstagramCommentsService {
         },
       });
 
-      return response.headers['x-csrftoken'] || '';
+      const token = response.headers['x-csrftoken'];
+      if (!token) {
+        return { ok: false, code: 'UNKNOWN', message: 'Falha ao obter token CSRF do Instagram.' };
+      }
+      return { ok: true, data: token };
     } catch (error) {
       console.error('Error getting CSRF token:', error);
-      return '';
+      return { ok: false, ...classifyCommentError(error) };
     }
   }
 
@@ -124,7 +170,7 @@ export class InstagramCommentsService {
     commentText: string,
     minDelayMs: number,
     maxDelayMs: number
-  ): Promise<boolean> {
+  ): Promise<CommentResult<void>> {
     // Random delay between min and max
     const delay = Math.random() * (maxDelayMs - minDelayMs) + minDelayMs;
     

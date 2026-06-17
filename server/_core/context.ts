@@ -1,5 +1,6 @@
 import type { CreateExpressContextOptions } from "@trpc/server/adapters/express";
 import type { User } from "../../drizzle/schema";
+import { HttpError } from "@shared/_core/errors";
 import { sdk } from "./sdk";
 
 export type TrpcContext = {
@@ -16,7 +17,13 @@ export async function createContext(
   try {
     user = await sdk.authenticateRequest(opts.req);
   } catch (error) {
-    // Authentication is optional for public procedures.
+    // Expected auth failures (no cookie, invalid session) → treat as unauthenticated.
+    // Unexpected infrastructure failures → log so they are visible in server logs.
+    const isExpectedAuthError =
+      error instanceof HttpError && (error.statusCode === 401 || error.statusCode === 403);
+    if (!isExpectedAuthError) {
+      console.error("[Context] Unexpected authentication error:", error);
+    }
     user = null;
   }
 

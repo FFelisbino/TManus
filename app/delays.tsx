@@ -34,6 +34,7 @@ export default function DelaysScreen() {
       }
     } catch (error) {
       console.error('Error loading delay config:', error);
+      Alert.alert('Erro', 'Falha ao carregar configuração de delays.');
     } finally {
       setLoading(false);
     }
