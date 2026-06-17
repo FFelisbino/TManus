@@ -1,8 +1,5 @@
-import axios from 'axios';
-import * as SecureStore from 'expo-secure-store';
-
-const INSTAGRAM_BASE_URL = 'https://www.instagram.com';
-const INSTAGRAM_API_URL = 'https://www.instagram.com/api/v1';
+import * as SecureStore from "expo-secure-store";
+import { createInstagramClient } from "./instagramClient";
 
 interface LoginResponse {
   status: string;
@@ -21,19 +18,13 @@ export class InstagramAuthService {
 
   async login(username: string, password: string): Promise<boolean> {
     try {
-      const client = axios.create({
-        baseURL: INSTAGRAM_API_URL,
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-          'X-IG-App-ID': '936619743392459',
-          'X-ASBD-ID': '129272',
-          'Content-Type': 'application/x-www-form-urlencoded',
-        },
+      const client = createInstagramClient({
+        "Content-Type": "application/x-www-form-urlencoded",
       });
 
       // Get CSRF token first
-      const csrfResponse = await client.get('/accounts/login/');
-      const csrfToken = csrfResponse.headers['x-csrftoken'];
+      const csrfResponse = await client.get("/accounts/login/");
+      const csrfToken = csrfResponse.headers["x-csrftoken"];
 
       // Attempt login
       const loginData = new URLSearchParams({
@@ -42,23 +33,28 @@ export class InstagramAuthService {
         enc_password: `#PWD_INSTAGRAM_BROWSER:0:${Date.now()}:${password}`,
       });
 
-      const loginResponse = await client.post('/accounts/login/', loginData, {
+      const loginResponse = await client.post("/accounts/login/", loginData, {
         headers: {
-          'X-CSRFToken': csrfToken,
+          "X-CSRFToken": csrfToken,
         },
       });
 
-      if (loginResponse.data.status === 'ok' && loginResponse.data.user) {
+      if (loginResponse.data.status === "ok" && loginResponse.data.user) {
         this.userId = loginResponse.data.user.pk.toString();
         this.username = username;
-        
+
         // Store session ID from cookies
-        const cookies = loginResponse.headers['set-cookie'];
+        const cookies = loginResponse.headers["set-cookie"];
         if (cookies) {
-          const sessionIdMatch = cookies.find((c: string) => c.includes('sessionid'));
+          const sessionIdMatch = cookies.find((c: string) =>
+            c.includes("sessionid")
+          );
           if (sessionIdMatch) {
-            this.sessionId = sessionIdMatch.split('=')[1].split(';')[0];
-            await SecureStore.setItemAsync(`session_${username}`, this.sessionId);
+            this.sessionId = sessionIdMatch.split("=")[1].split(";")[0];
+            await SecureStore.setItemAsync(
+              `session_${username}`,
+              this.sessionId
+            );
           }
         }
 
@@ -67,7 +63,7 @@ export class InstagramAuthService {
 
       return false;
     } catch (error) {
-      console.error('Instagram login error:', error);
+      console.error("Instagram login error:", error);
       return false;
     }
   }
@@ -82,7 +78,7 @@ export class InstagramAuthService {
       }
       return false;
     } catch (error) {
-      console.error('Error restoring session:', error);
+      console.error("Error restoring session:", error);
       return false;
     }
   }
@@ -94,7 +90,7 @@ export class InstagramAuthService {
       this.userId = null;
       this.username = null;
     } catch (error) {
-      console.error('Error logging out:', error);
+      console.error("Error logging out:", error);
     }
   }
 

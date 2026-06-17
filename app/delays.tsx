@@ -1,23 +1,25 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
   TextInput,
-  TouchableOpacity,
   StyleSheet,
   ScrollView,
   Alert,
-} from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { setDelayConfig, getDelayConfig } from '../src/database/db';
-import { nanoid } from 'nanoid';
-import { DelayConfig } from '../src/types';
+} from "react-native";
+import { useLocalSearchParams } from "expo-router";
+import { setDelayConfig, getDelayConfig } from "../src/database/db";
+import { nanoid } from "nanoid";
+import { DelayConfig } from "../src/types";
+import { ScreenHeader } from "../src/components/ScreenHeader";
+import { PrimaryButton } from "../src/components/PrimaryButton";
+import { AlertBox } from "../src/components/AlertBox";
+import { sharedStyles, Colors } from "../src/styles/shared";
 
 export default function DelaysScreen() {
-  const router = useRouter();
   const { profileId } = useLocalSearchParams();
-  const [minDelay, setMinDelay] = useState('1000');
-  const [maxDelay, setMaxDelay] = useState('5000');
+  const [minDelay, setMinDelay] = useState("1000");
+  const [maxDelay, setMaxDelay] = useState("5000");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -33,7 +35,7 @@ export default function DelaysScreen() {
         setMaxDelay(config.maxDelay.toString());
       }
     } catch (error) {
-      console.error('Error loading delay config:', error);
+      console.error("Error loading delay config:", error);
     } finally {
       setLoading(false);
     }
@@ -44,17 +46,20 @@ export default function DelaysScreen() {
     const max = parseInt(maxDelay);
 
     if (isNaN(min) || isNaN(max)) {
-      Alert.alert('Erro', 'Por favor, digite valores numéricos válidos');
+      Alert.alert("Erro", "Por favor, digite valores numéricos válidos");
       return;
     }
 
     if (min >= max) {
-      Alert.alert('Erro', 'O delay mínimo deve ser menor que o máximo');
+      Alert.alert("Erro", "O delay mínimo deve ser menor que o máximo");
       return;
     }
 
     if (min < 100) {
-      Alert.alert('Aviso', 'Delays muito curtos podem ser detectados pelo Instagram');
+      Alert.alert(
+        "Aviso",
+        "Delays muito curtos podem ser detectados pelo Instagram"
+      );
       return;
     }
 
@@ -67,199 +72,99 @@ export default function DelaysScreen() {
       };
 
       await setDelayConfig(config);
-      Alert.alert('Sucesso', 'Configuração de delays salva!');
+      Alert.alert("Sucesso", "Configuração de delays salva!");
     } catch (error) {
-      console.error('Error saving delay config:', error);
-      Alert.alert('Erro', 'Falha ao salvar configuração');
+      console.error("Error saving delay config:", error);
+      Alert.alert("Erro", "Falha ao salvar configuração");
     }
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Text style={styles.backButton}>‹ Voltar</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>Configurar Delays</Text>
-        <View style={styles.spacer} />
-      </View>
+    <View style={sharedStyles.screenContainer}>
+      <ScreenHeader title="Configurar Delays" />
 
-      <ScrollView style={styles.content}>
-        <View style={styles.infoBox}>
-          <Text style={styles.infoTitle}>ℹ️ Sobre Delays</Text>
-          <Text style={styles.infoText}>
-            Os delays são intervalos de tempo entre cada comentário. Valores aleatórios entre o mínimo e máximo simulam comportamento humano.
-          </Text>
-        </View>
+      <ScrollView style={sharedStyles.contentPadding}>
+        <AlertBox variant="info" title="ℹ️ Sobre Delays">
+          Os delays são intervalos de tempo entre cada comentário. Valores
+          aleatórios entre o mínimo e máximo simulam comportamento humano.
+        </AlertBox>
 
-        <View style={styles.form}>
+        <View style={sharedStyles.form}>
           <View style={styles.formGroup}>
-            <Text style={styles.label}>Delay Mínimo (ms)</Text>
+            <Text style={sharedStyles.label}>Delay Mínimo (ms)</Text>
             <TextInput
-              style={styles.input}
+              style={[sharedStyles.input, styles.inputSpacing]}
               placeholder="1000"
               value={minDelay}
               onChangeText={setMinDelay}
               keyboardType="numeric"
             />
-            <Text style={styles.hint}>Mínimo recomendado: 1000ms (1 segundo)</Text>
+            <Text style={styles.hint}>
+              Mínimo recomendado: 1000ms (1 segundo)
+            </Text>
           </View>
 
           <View style={styles.formGroup}>
-            <Text style={styles.label}>Delay Máximo (ms)</Text>
+            <Text style={sharedStyles.label}>Delay Máximo (ms)</Text>
             <TextInput
-              style={styles.input}
+              style={[sharedStyles.input, styles.inputSpacing]}
               placeholder="5000"
               value={maxDelay}
               onChangeText={setMaxDelay}
               keyboardType="numeric"
             />
-            <Text style={styles.hint}>Máximo recomendado: 10000ms (10 segundos)</Text>
+            <Text style={styles.hint}>
+              Máximo recomendado: 10000ms (10 segundos)
+            </Text>
           </View>
 
           <View style={styles.previewBox}>
             <Text style={styles.previewTitle}>Prévia:</Text>
             <Text style={styles.previewText}>
-              Cada comentário terá um delay aleatório entre {minDelay}ms e {maxDelay}ms
+              Cada comentário terá um delay aleatório entre {minDelay}ms e{" "}
+              {maxDelay}ms
             </Text>
           </View>
 
-          <TouchableOpacity style={styles.button} onPress={handleSaveConfig}>
-            <Text style={styles.buttonText}>Salvar Configuração</Text>
-          </TouchableOpacity>
+          <PrimaryButton
+            title="Salvar Configuração"
+            onPress={handleSaveConfig}
+          />
         </View>
 
-        <View style={styles.warningBox}>
-          <Text style={styles.warningTitle}>⚠️ Aviso de Segurança</Text>
-          <Text style={styles.warningText}>
-            • Delays muito curtos podem ser detectados como bot{'\n'}
-            • Use valores realistas (acima de 1 segundo){'\n'}
-            • Varie os delays para parecer mais humano{'\n'}
-            • O Instagram pode bloquear contas suspeitas
-          </Text>
-        </View>
+        <AlertBox variant="warning" title="⚠️ Aviso de Segurança">
+          {`• Delays muito curtos podem ser detectados como bot\n• Use valores realistas (acima de 1 segundo)\n• Varie os delays para parecer mais humano\n• O Instagram pode bloquear contas suspeitas`}
+        </AlertBox>
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 15,
-    paddingTop: 40,
-    backgroundColor: '#f8f8f8',
-  },
-  backButton: {
-    fontSize: 20,
-    color: '#E1306C',
-    fontWeight: 'bold',
-  },
-  title: {
-    flex: 1,
-    fontSize: 20,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    color: '#000',
-  },
-  spacer: {
-    width: 30,
-  },
-  content: {
-    flex: 1,
-    padding: 15,
-  },
-  infoBox: {
-    backgroundColor: '#E3F2FD',
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 20,
-    borderLeftWidth: 4,
-    borderLeftColor: '#2196F3',
-  },
-  infoTitle: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#1976D2',
-    marginBottom: 5,
-  },
-  infoText: {
-    fontSize: 12,
-    color: '#1565C0',
-    lineHeight: 18,
-  },
-  form: {
-    marginBottom: 20,
-  },
   formGroup: {
     marginBottom: 20,
   },
-  label: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#000',
-    marginBottom: 8,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 14,
+  inputSpacing: {
     marginBottom: 5,
   },
   hint: {
     fontSize: 12,
-    color: '#999',
+    color: Colors.lightGray,
   },
   previewBox: {
-    backgroundColor: '#f8f8f8',
+    backgroundColor: Colors.background,
     padding: 12,
     borderRadius: 8,
     marginBottom: 15,
   },
   previewTitle: {
     fontSize: 12,
-    fontWeight: 'bold',
-    color: '#666',
+    fontWeight: "bold",
+    color: Colors.gray,
     marginBottom: 5,
   },
   previewText: {
     fontSize: 12,
-    color: '#333',
-  },
-  button: {
-    backgroundColor: '#E1306C',
-    padding: 15,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: 'bold',
-  },
-  warningBox: {
-    backgroundColor: '#FFF3CD',
-    padding: 12,
-    borderRadius: 8,
-    borderLeftWidth: 4,
-    borderLeftColor: '#FFC107',
-  },
-  warningTitle: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#856404',
-    marginBottom: 8,
-  },
-  warningText: {
-    fontSize: 12,
-    color: '#856404',
-    lineHeight: 18,
+    color: "#333",
   },
 });
