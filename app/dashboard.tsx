@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect } from "react";
 import {
   View,
   Text,
@@ -6,16 +6,22 @@ import {
   StyleSheet,
   ScrollView,
   Alert,
-  Tabs,
-} from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { getComments, getDelayConfig, getCommentHistory } from '../src/database/db';
-import { Comment, DelayConfig, CommentHistory } from '../src/types';
+} from "react-native";
+import { useLocalSearchParams, useRouter } from "expo-router";
+import {
+  getComments,
+  getDelayConfig,
+  getCommentHistory,
+} from "../src/database/db";
+import { Comment, DelayConfig, CommentHistory } from "../src/types";
+import { ScreenHeader } from "../src/components/ScreenHeader";
+import { PrimaryButton } from "../src/components/PrimaryButton";
+import { sharedStyles, Colors } from "../src/styles/shared";
 
 export default function DashboardScreen() {
   const router = useRouter();
   const { profileId, username } = useLocalSearchParams();
-  const [activeTab, setActiveTab] = useState('comments');
+  const [activeTab, setActiveTab] = useState("comments");
   const [comments, setComments] = useState<Comment[]>([]);
   const [delayConfig, setDelayConfig] = useState<DelayConfig | null>(null);
   const [history, setHistory] = useState<CommentHistory[]>([]);
@@ -38,100 +44,109 @@ export default function DashboardScreen() {
       setDelayConfig(delaySettings);
       setHistory(historyList);
     } catch (error) {
-      console.error('Error loading data:', error);
-      Alert.alert('Erro', 'Falha ao carregar dados');
+      console.error("Error loading data:", error);
+      Alert.alert("Erro", "Falha ao carregar dados");
     } finally {
       setLoading(false);
     }
   };
 
   return (
-    <ScrollView style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()}>
-          <Text style={styles.backButton}>‹ Voltar</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>{username}</Text>
-        <View style={styles.spacer} />
-      </View>
+    <ScrollView style={sharedStyles.screenContainer}>
+      <ScreenHeader title={username as string} />
 
       <View style={styles.tabContainer}>
-        <TouchableOpacity
-          style={[styles.tab, activeTab === 'comments' && styles.activeTab]}
-          onPress={() => setActiveTab('comments')}
-        >
-          <Text style={[styles.tabText, activeTab === 'comments' && styles.activeTabText]}>
-            Comentários
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.tab, activeTab === 'delays' && styles.activeTab]}
-          onPress={() => setActiveTab('delays')}
-        >
-          <Text style={[styles.tabText, activeTab === 'delays' && styles.activeTabText]}>
-            Delays
-          </Text>
-        </TouchableOpacity>
-
-        <TouchableOpacity
-          style={[styles.tab, activeTab === 'history' && styles.activeTab]}
-          onPress={() => setActiveTab('history')}
-        >
-          <Text style={[styles.tabText, activeTab === 'history' && styles.activeTabText]}>
-            Histórico
-          </Text>
-        </TouchableOpacity>
+        {(["comments", "delays", "history"] as const).map(tab => (
+          <TouchableOpacity
+            key={tab}
+            style={[styles.tab, activeTab === tab && styles.activeTab]}
+            onPress={() => setActiveTab(tab)}
+          >
+            <Text
+              style={[
+                styles.tabText,
+                activeTab === tab && styles.activeTabText,
+              ]}
+            >
+              {tab === "comments"
+                ? "Comentários"
+                : tab === "delays"
+                  ? "Delays"
+                  : "Histórico"}
+            </Text>
+          </TouchableOpacity>
+        ))}
       </View>
 
       <View style={styles.content}>
-        {activeTab === 'comments' && (
+        {activeTab === "comments" && (
           <View>
-            <TouchableOpacity
-              style={styles.button}
-              onPress={() => router.push({ pathname: '/comments', params: { profileId } })}
-            >
-              <Text style={styles.buttonText}>Gerenciar Comentários</Text>
-            </TouchableOpacity>
-            <Text style={styles.sectionTitle}>Comentários Salvos: {comments.length}</Text>
-            {comments.map((comment) => (
+            <PrimaryButton
+              title="Gerenciar Comentários"
+              onPress={() =>
+                router.push({ pathname: "/comments", params: { profileId } })
+              }
+              style={styles.actionButton}
+            />
+            <Text style={sharedStyles.sectionTitle}>
+              Comentários Salvos: {comments.length}
+            </Text>
+            {comments.map(comment => (
               <View key={comment.id} style={styles.commentItem}>
-                <Text style={styles.commentText}>{comment.text}</Text>
+                <Text style={styles.itemText}>{comment.text}</Text>
               </View>
             ))}
           </View>
         )}
 
-        {activeTab === 'delays' && (
+        {activeTab === "delays" && (
           <View>
-            <TouchableOpacity
-              style={styles.button}
-              onPress={() => router.push({ pathname: '/delays', params: { profileId } })}
-            >
-              <Text style={styles.buttonText}>Configurar Delays</Text>
-            </TouchableOpacity>
+            <PrimaryButton
+              title="Configurar Delays"
+              onPress={() =>
+                router.push({ pathname: "/delays", params: { profileId } })
+              }
+              style={styles.actionButton}
+            />
             {delayConfig && (
               <View style={styles.delayInfo}>
-                <Text style={styles.delayLabel}>Delay Mínimo: {delayConfig.minDelay}ms</Text>
-                <Text style={styles.delayLabel}>Delay Máximo: {delayConfig.maxDelay}ms</Text>
+                <Text style={styles.delayLabel}>
+                  Delay Mínimo: {delayConfig.minDelay}ms
+                </Text>
+                <Text style={styles.delayLabel}>
+                  Delay Máximo: {delayConfig.maxDelay}ms
+                </Text>
               </View>
             )}
           </View>
         )}
 
-        {activeTab === 'history' && (
+        {activeTab === "history" && (
           <View>
-            <TouchableOpacity
-              style={styles.button}
-              onPress={() => router.push({ pathname: '/posting', params: { profileId } })}
-            >
-              <Text style={styles.buttonText}>Iniciar Postagem</Text>
-            </TouchableOpacity>
-            <Text style={styles.sectionTitle}>Histórico: {history.length} comentários</Text>
-            {history.map((item) => (
+            <PrimaryButton
+              title="Iniciar Postagem"
+              onPress={() =>
+                router.push({ pathname: "/posting", params: { profileId } })
+              }
+              style={styles.actionButton}
+            />
+            <Text style={sharedStyles.sectionTitle}>
+              Histórico: {history.length} comentários
+            </Text>
+            {history.map(item => (
               <View key={item.id} style={styles.historyItem}>
                 <Text style={styles.historyText}>{item.commentText}</Text>
-                <Text style={[styles.historyStatus, { color: item.status === 'success' ? '#4CAF50' : '#f44336' }]}>
+                <Text
+                  style={[
+                    styles.historyStatus,
+                    {
+                      color:
+                        item.status === "success"
+                          ? Colors.success
+                          : Colors.danger,
+                    },
+                  ]}
+                >
                   {item.status}
                 </Text>
               </View>
@@ -144,112 +159,71 @@ export default function DashboardScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 15,
-    paddingTop: 40,
-    backgroundColor: '#f8f8f8',
-  },
-  backButton: {
-    fontSize: 20,
-    color: '#E1306C',
-    fontWeight: 'bold',
-  },
-  title: {
-    flex: 1,
-    fontSize: 20,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    color: '#000',
-  },
-  spacer: {
-    width: 30,
-  },
   tabContainer: {
-    flexDirection: 'row',
+    flexDirection: "row",
     borderBottomWidth: 1,
-    borderBottomColor: '#eee',
+    borderBottomColor: "#eee",
   },
   tab: {
     flex: 1,
     paddingVertical: 15,
-    alignItems: 'center',
+    alignItems: "center",
     borderBottomWidth: 3,
-    borderBottomColor: 'transparent',
+    borderBottomColor: "transparent",
   },
   activeTab: {
-    borderBottomColor: '#E1306C',
+    borderBottomColor: Colors.primary,
   },
   tabText: {
     fontSize: 14,
-    color: '#999',
-    fontWeight: '600',
+    color: Colors.lightGray,
+    fontWeight: "600",
   },
   activeTabText: {
-    color: '#E1306C',
+    color: Colors.primary,
   },
   content: {
     padding: 15,
   },
-  button: {
-    backgroundColor: '#E1306C',
-    padding: 15,
-    borderRadius: 8,
-    alignItems: 'center',
+  actionButton: {
     marginBottom: 20,
   },
-  buttonText: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: 'bold',
-  },
-  sectionTitle: {
-    fontSize: 16,
-    fontWeight: 'bold',
-    marginBottom: 10,
-    color: '#000',
-  },
   commentItem: {
-    backgroundColor: '#f8f8f8',
+    backgroundColor: Colors.background,
     padding: 12,
     borderRadius: 8,
     marginBottom: 10,
   },
-  commentText: {
+  itemText: {
     fontSize: 14,
-    color: '#333',
+    color: "#333",
   },
   delayInfo: {
-    backgroundColor: '#f8f8f8',
+    backgroundColor: Colors.background,
     padding: 15,
     borderRadius: 8,
   },
   delayLabel: {
     fontSize: 14,
-    color: '#333',
+    color: "#333",
     marginBottom: 8,
   },
   historyItem: {
-    backgroundColor: '#f8f8f8',
+    backgroundColor: Colors.background,
     padding: 12,
     borderRadius: 8,
     marginBottom: 10,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    justifyContent: "space-between",
   },
   historyText: {
     fontSize: 12,
-    color: '#333',
+    color: "#333",
     flex: 1,
   },
   historyStatus: {
     fontSize: 12,
-    fontWeight: 'bold',
+    fontWeight: "bold",
     marginLeft: 10,
   },
 });

@@ -1,65 +1,88 @@
-import React, { useState } from 'react';
+import React, { useState } from "react";
 import {
   View,
   Text,
   TextInput,
-  TouchableOpacity,
   StyleSheet,
   ScrollView,
   Alert,
-  ActivityIndicator,
-} from 'react-native';
-import { useLocalSearchParams, useRouter } from 'expo-router';
-import { getComments, getDelayConfig, addCommentHistory, createPostingSession } from '../src/database/db';
-import { instagramCommentsService } from '../src/services/instagramComments';
-import { nanoid } from 'nanoid';
-import { PostingSession } from '../src/types';
+} from "react-native";
+import { useLocalSearchParams } from "expo-router";
+import {
+  getComments,
+  getDelayConfig,
+  addCommentHistory,
+  createPostingSession,
+} from "../src/database/db";
+import { instagramCommentsService } from "../src/services/instagramComments";
+import { nanoid } from "nanoid";
+import { PostingSession } from "../src/types";
+import { ScreenHeader } from "../src/components/ScreenHeader";
+import { PrimaryButton } from "../src/components/PrimaryButton";
+import { AlertBox } from "../src/components/AlertBox";
+import { sharedStyles, Colors } from "../src/styles/shared";
+
+async function recordCommentResult(
+  profileId: string,
+  postUrl: string,
+  commentText: string,
+  success: boolean
+): Promise<void> {
+  await addCommentHistory({
+    id: nanoid(),
+    profileId,
+    postUrl,
+    commentText,
+    timestamp: Date.now(),
+    status: success ? "success" : "failed",
+    errorMessage: success ? undefined : "Falha ao postar comentário",
+  });
+}
 
 export default function PostingScreen() {
-  const router = useRouter();
   const { profileId } = useLocalSearchParams();
-  const [postUrl, setPostUrl] = useState('');
+  const [postUrl, setPostUrl] = useState("");
   const [isPosting, setIsPosting] = useState(false);
-  const [progress, setProgress] = useState('');
+  const [progress, setProgress] = useState("");
   const [sessionId, setSessionId] = useState<string | null>(null);
 
   const handleStartPosting = async () => {
     if (!postUrl.trim()) {
-      Alert.alert('Erro', 'Por favor, digite a URL da postagem');
+      Alert.alert("Erro", "Por favor, digite a URL da postagem");
       return;
     }
 
     setIsPosting(true);
-    setProgress('Iniciando...');
+    setProgress("Iniciando...");
 
     try {
-      // Get comments and delay config
       const comments = await getComments();
       const delayConfig = await getDelayConfig();
 
       if (comments.length === 0) {
-        Alert.alert('Erro', 'Nenhum comentário configurado');
+        Alert.alert("Erro", "Nenhum comentário configurado");
         setIsPosting(false);
         return;
       }
 
       if (!delayConfig) {
-        Alert.alert('Erro', 'Configure os delays primeiro');
+        Alert.alert("Erro", "Configure os delays primeiro");
         setIsPosting(false);
         return;
       }
 
-      // Get post info
-      setProgress('Obtendo informações da postagem...');
+      setProgress("Obtendo informações da postagem...");
       const postInfo = await instagramCommentsService.getPostInfo(postUrl);
 
       if (!postInfo) {
-        Alert.alert('Erro', 'Não foi possível acessar a postagem. Verifique a URL.');
+        Alert.alert(
+          "Erro",
+          "Não foi possível acessar a postagem. Verifique a URL."
+        );
         setIsPosting(false);
         return;
       }
 
-      // Create posting session
       const newSessionId = nanoid();
       const session: PostingSession = {
         id: newSessionId,
@@ -68,7 +91,7 @@ export default function PostingScreen() {
         totalComments: comments.length,
         successfulComments: 0,
         failedComments: 0,
-        status: 'running',
+        status: "running",
       };
 
       await createPostingSession(session);
@@ -77,7 +100,6 @@ export default function PostingScreen() {
       let successCount = 0;
       let failCount = 0;
 
-      // Post comments with delays
       for (let i = 0; i < comments.length; i++) {
         const comment = comments[i];
         setProgress(`Postando comentário ${i + 1}/${comments.length}...`);
@@ -91,65 +113,50 @@ export default function PostingScreen() {
 
         if (success) {
           successCount++;
-          await addCommentHistory({
-            id: nanoid(),
-            profileId: profileId as string,
-            postUrl,
-            commentText: comment.text,
-            timestamp: Date.now(),
-            status: 'success',
-          });
         } else {
           failCount++;
-          await addCommentHistory({
-            id: nanoid(),
-            profileId: profileId as string,
-            postUrl,
-            commentText: comment.text,
-            timestamp: Date.now(),
-            status: 'failed',
-            errorMessage: 'Falha ao postar comentário',
-          });
         }
+
+        await recordCommentResult(
+          profileId as string,
+          postUrl,
+          comment.text,
+          success
+        );
       }
 
       setProgress(`Concluído! ${successCount} sucesso, ${failCount} falhas`);
-      Alert.alert('Concluído', `Comentários postados: ${successCount}/${comments.length}`);
-      
-      // Reset form
-      setPostUrl('');
+      Alert.alert(
+        "Concluído",
+        `Comentários postados: ${successCount}/${comments.length}`
+      );
+
+      setPostUrl("");
       setIsPosting(false);
     } catch (error) {
-      console.error('Error posting comments:', error);
-      Alert.alert('Erro', 'Ocorreu um erro ao postar comentários');
+      console.error("Error posting comments:", error);
+      Alert.alert("Erro", "Ocorreu um erro ao postar comentários");
       setIsPosting(false);
     }
   };
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => router.back()} disabled={isPosting}>
-          <Text style={[styles.backButton, isPosting && styles.disabled]}>‹ Voltar</Text>
-        </TouchableOpacity>
-        <Text style={styles.title}>Postar Comentários</Text>
-        <View style={styles.spacer} />
-      </View>
+    <View style={sharedStyles.screenContainer}>
+      <ScreenHeader title="Postar Comentários" disabled={isPosting} />
 
-      <ScrollView style={styles.content}>
-        <View style={styles.infoBox}>
-          <Text style={styles.infoTitle}>ℹ️ Como Usar</Text>
-          <Text style={styles.infoText}>
-            1. Cole a URL da postagem do Instagram{'\n'}
-            2. Clique em "Iniciar Postagem"{'\n'}
-            3. O app postará seus comentários com delays aleatórios
-          </Text>
-        </View>
+      <ScrollView style={sharedStyles.contentPadding}>
+        <AlertBox variant="info" title="ℹ️ Como Usar">
+          {`1. Cole a URL da postagem do Instagram\n2. Clique em "Iniciar Postagem"\n3. O app postará seus comentários com delays aleatórios`}
+        </AlertBox>
 
-        <View style={styles.form}>
-          <Text style={styles.label}>URL da Postagem</Text>
+        <View style={sharedStyles.form}>
+          <Text style={sharedStyles.label}>URL da Postagem</Text>
           <TextInput
-            style={[styles.input, isPosting && styles.inputDisabled]}
+            style={[
+              sharedStyles.input,
+              styles.urlInput,
+              isPosting && styles.inputDisabled,
+            ]}
             placeholder="https://www.instagram.com/p/..."
             value={postUrl}
             onChangeText={setPostUrl}
@@ -157,155 +164,45 @@ export default function PostingScreen() {
             multiline
           />
 
-          <TouchableOpacity
-            style={[styles.button, isPosting && styles.buttonDisabled]}
+          <PrimaryButton
+            title="Iniciar Postagem"
             onPress={handleStartPosting}
-            disabled={isPosting}
-          >
-            {isPosting ? (
-              <ActivityIndicator color="#fff" />
-            ) : (
-              <Text style={styles.buttonText}>Iniciar Postagem</Text>
-            )}
-          </TouchableOpacity>
+            loading={isPosting}
+          />
 
-          {progress && (
+          {progress ? (
             <View style={styles.progressBox}>
               <Text style={styles.progressText}>{progress}</Text>
             </View>
-          )}
+          ) : null}
         </View>
 
-        <View style={styles.warningBox}>
-          <Text style={styles.warningTitle}>⚠️ Aviso Importante</Text>
-          <Text style={styles.warningText}>
-            • Não feche o app enquanto está postando{'\n'}
-            • O Instagram pode bloquear sua conta se detectar comportamento de bot{'\n'}
-            • Use com moderação e responsabilidade{'\n'}
-            • Respeite os Termos de Serviço do Instagram
-          </Text>
-        </View>
+        <AlertBox variant="warning" title="⚠️ Aviso Importante">
+          {`• Não feche o app enquanto está postando\n• O Instagram pode bloquear sua conta se detectar comportamento de bot\n• Use com moderação e responsabilidade\n• Respeite os Termos de Serviço do Instagram`}
+        </AlertBox>
       </ScrollView>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-    backgroundColor: '#fff',
-  },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    padding: 15,
-    paddingTop: 40,
-    backgroundColor: '#f8f8f8',
-  },
-  backButton: {
-    fontSize: 20,
-    color: '#E1306C',
-    fontWeight: 'bold',
-  },
-  disabled: {
-    opacity: 0.5,
-  },
-  title: {
-    flex: 1,
-    fontSize: 20,
-    fontWeight: 'bold',
-    textAlign: 'center',
-    color: '#000',
-  },
-  spacer: {
-    width: 30,
-  },
-  content: {
-    flex: 1,
-    padding: 15,
-  },
-  infoBox: {
-    backgroundColor: '#E3F2FD',
-    padding: 12,
-    borderRadius: 8,
-    marginBottom: 20,
-    borderLeftWidth: 4,
-    borderLeftColor: '#2196F3',
-  },
-  infoTitle: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#1976D2',
-    marginBottom: 5,
-  },
-  infoText: {
-    fontSize: 12,
-    color: '#1565C0',
-    lineHeight: 18,
-  },
-  form: {
-    marginBottom: 20,
-  },
-  label: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#000',
-    marginBottom: 8,
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#ddd',
-    borderRadius: 8,
-    padding: 12,
-    fontSize: 14,
+  urlInput: {
     marginBottom: 15,
     minHeight: 80,
-    textAlignVertical: 'top',
+    textAlignVertical: "top",
   },
   inputDisabled: {
-    backgroundColor: '#f5f5f5',
-  },
-  button: {
-    backgroundColor: '#E1306C',
-    padding: 15,
-    borderRadius: 8,
-    alignItems: 'center',
-  },
-  buttonDisabled: {
-    opacity: 0.6,
-  },
-  buttonText: {
-    color: '#fff',
-    fontSize: 14,
-    fontWeight: 'bold',
+    backgroundColor: "#f5f5f5",
   },
   progressBox: {
-    backgroundColor: '#f8f8f8',
+    backgroundColor: Colors.background,
     padding: 12,
     borderRadius: 8,
     marginTop: 15,
   },
   progressText: {
     fontSize: 12,
-    color: '#333',
-    textAlign: 'center',
-  },
-  warningBox: {
-    backgroundColor: '#FFF3CD',
-    padding: 12,
-    borderRadius: 8,
-    borderLeftWidth: 4,
-    borderLeftColor: '#FFC107',
-  },
-  warningTitle: {
-    fontSize: 14,
-    fontWeight: 'bold',
-    color: '#856404',
-    marginBottom: 8,
-  },
-  warningText: {
-    fontSize: 12,
-    color: '#856404',
-    lineHeight: 18,
+    color: "#333",
+    textAlign: "center",
   },
 });
