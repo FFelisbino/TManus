@@ -11,6 +11,17 @@ interface PostInfo {
   commentCount: number;
 }
 
+interface InstagramComment {
+  pk: string;
+  text: string;
+  created_at: number;
+  user: {
+    pk: number;
+    username: string;
+    full_name: string;
+  };
+}
+
 export class InstagramCommentsService {
   private client = axios.create({
     baseURL: INSTAGRAM_API_URL,
@@ -57,7 +68,7 @@ export class InstagramCommentsService {
     }
   }
 
-  async getPostComments(mediaId: string): Promise<any[]> {
+  async getPostComments(mediaId: string): Promise<InstagramComment[]> {
     try {
       const response = await this.client.get(`/media/${mediaId}/comments/`, {
         headers: {

@@ -79,8 +79,8 @@ describe("isValidInstagramUrl", () => {
     expect(isValidInstagramUrl("https://instagram.com/p/A_B-C123/")).toBe(true);
   });
 
-  it("rejects reel URLs", () => {
-    expect(isValidInstagramUrl("https://instagram.com/reel/ABC123/")).toBe(false);
+  it("accepts reel URLs", () => {
+    expect(isValidInstagramUrl("https://instagram.com/reel/ABC123/")).toBe(true);
   });
 
   it("rejects profile URLs", () => {
@@ -91,8 +91,8 @@ describe("isValidInstagramUrl", () => {
     expect(isValidInstagramUrl("")).toBe(false);
   });
 
-  it("rejects URL with query parameters appended to shortcode", () => {
-    expect(isValidInstagramUrl("https://instagram.com/p/ABC123/?utm=x")).toBe(false);
+  it("accepts URL with query parameters", () => {
+    expect(isValidInstagramUrl("https://instagram.com/p/ABC123/?utm=x")).toBe(true);
   });
 
   it("rejects non-Instagram URLs", () => {
@@ -113,7 +113,11 @@ describe("extractShortcodeFromUrl", () => {
     expect(extractShortcodeFromUrl("https://instagram.com/p/ABC123?utm=x")).toBe("ABC123");
   });
 
-  it("returns null when no /p/ segment", () => {
+  it("extracts shortcode from reel URL", () => {
+    expect(extractShortcodeFromUrl("https://instagram.com/reel/DEF456/")).toBe("DEF456");
+  });
+
+  it("returns null when no /p/ or /reel/ segment", () => {
     expect(extractShortcodeFromUrl("https://instagram.com/someuser/")).toBeNull();
   });
 
