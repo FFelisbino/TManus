@@ -11,9 +11,12 @@ export async function getDb() {
     try {
       _db = drizzle(process.env.DATABASE_URL);
     } catch (error) {
-      console.warn("[Database] Failed to connect:", error);
+      console.error("[Database] Failed to connect:", error);
       _db = null;
     }
+  }
+  if (!_db && process.env.DATABASE_URL) {
+    console.warn("[Database] Connection unavailable despite DATABASE_URL being set");
   }
   return _db;
 }
@@ -84,9 +87,13 @@ export async function getUserByOpenId(openId: string) {
     return undefined;
   }
 
-  const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
-
-  return result.length > 0 ? result[0] : undefined;
+  try {
+    const result = await db.select().from(users).where(eq(users.openId, openId)).limit(1);
+    return result.length > 0 ? result[0] : undefined;
+  } catch (error) {
+    console.error("[Database] Failed to get user by openId:", error);
+    throw error;
+  }
 }
 
 // TODO: add feature queries here as your schema grows.

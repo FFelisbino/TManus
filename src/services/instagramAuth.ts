@@ -1,17 +1,40 @@
-import axios from 'axios';
+import axios, { AxiosError } from 'axios';
 import * as SecureStore from 'expo-secure-store';
 
-const INSTAGRAM_BASE_URL = 'https://www.instagram.com';
 const INSTAGRAM_API_URL = 'https://www.instagram.com/api/v1';
 
-interface LoginResponse {
-  status: string;
-  user?: {
-    pk: number;
-    username: string;
-    full_name: string;
-    profile_pic_url: string;
-  };
+export type AuthErrorCode =
+  | 'INVALID_CREDENTIALS'
+  | 'NETWORK_ERROR'
+  | 'RATE_LIMITED'
+  | 'TWO_FACTOR_REQUIRED'
+  | 'SESSION_EXPIRED'
+  | 'STORAGE_ERROR'
+  | 'UNKNOWN';
+
+export type AuthResult<T> =
+  | { ok: true; data: T }
+  | { ok: false; code: AuthErrorCode; message: string };
+
+function classifyAxiosError(error: unknown): { code: AuthErrorCode; message: string } {
+  if (error instanceof AxiosError) {
+    if (!error.response) {
+      return { code: 'NETWORK_ERROR', message: 'Sem conexão com o Instagram. Verifique sua internet.' };
+    }
+    const status = error.response.status;
+    if (status === 429) {
+      return { code: 'RATE_LIMITED', message: 'Muitas tentativas. Aguarde alguns minutos.' };
+    }
+    if (status === 401 || status === 400) {
+      const body = error.response.data;
+      if (body?.two_factor_required) {
+        return { code: 'TWO_FACTOR_REQUIRED', message: 'Autenticação de dois fatores necessária.' };
+      }
+      return { code: 'INVALID_CREDENTIALS', message: 'Usuário ou senha incorretos.' };
+    }
+    return { code: 'UNKNOWN', message: `Erro do Instagram (HTTP ${status}).` };
+  }
+  return { code: 'UNKNOWN', message: error instanceof Error ? error.message : 'Erro desconhecido.' };
 }
 
 export class InstagramAuthService {
@@ -19,7 +42,7 @@ export class InstagramAuthService {
   private userId: string | null = null;
   private username: string | null = null;
 
-  async login(username: string, password: string): Promise<boolean> {
+  async login(username: string, password: string): Promise<AuthResult<void>> {
     try {
       const client = axios.create({
         baseURL: INSTAGRAM_API_URL,
@@ -62,39 +85,41 @@ export class InstagramAuthService {
           }
         }
 
-        return true;
+        return { ok: true, data: undefined };
       }
 
-      return false;
+      return { ok: false, code: 'INVALID_CREDENTIALS', message: 'Usuário ou senha incorretos.' };
     } catch (error) {
       console.error('Instagram login error:', error);
-      return false;
+      return { ok: false, ...classifyAxiosError(error) };
     }
   }
 
-  async restoreSession(username: string): Promise<boolean> {
+  async restoreSession(username: string): Promise<AuthResult<void>> {
     try {
       const sessionId = await SecureStore.getItemAsync(`session_${username}`);
       if (sessionId) {
         this.sessionId = sessionId;
         this.username = username;
-        return true;
+        return { ok: true, data: undefined };
       }
-      return false;
+      return { ok: false, code: 'SESSION_EXPIRED', message: 'Sessão expirada. Faça login novamente.' };
     } catch (error) {
       console.error('Error restoring session:', error);
-      return false;
+      return { ok: false, code: 'STORAGE_ERROR', message: 'Falha ao acessar armazenamento seguro.' };
     }
   }
 
-  async logout(username: string): Promise<void> {
+  async logout(username: string): Promise<AuthResult<void>> {
     try {
       await SecureStore.deleteItemAsync(`session_${username}`);
       this.sessionId = null;
       this.userId = null;
       this.username = null;
+      return { ok: true, data: undefined };
     } catch (error) {
       console.error('Error logging out:', error);
+      return { ok: false, code: 'STORAGE_ERROR', message: 'Falha ao limpar sessão.' };
     }
   }
 
