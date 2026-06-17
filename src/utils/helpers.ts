@@ -17,7 +17,7 @@ export function simulateHumanBehavior(baseDelay: number): number {
  * Valida URL do Instagram
  */
 export function isValidInstagramUrl(url: string): boolean {
-  const pattern = /^https?:\/\/(www\.)?instagram\.com\/p\/[a-zA-Z0-9_-]+\/?$/;
+  const pattern = /^https?:\/\/(www\.)?instagram\.com\/(p|reel)\/[a-zA-Z0-9_-]+\/?(\?[^#]*)?$/;
   return pattern.test(url);
 }
 

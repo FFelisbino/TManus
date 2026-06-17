@@ -1,7 +1,9 @@
 import axios from 'axios';
 import { instagramAuthService } from './instagramAuth';
+import { isValidInstagramUrl } from '../utils/helpers';
 
-const INSTAGRAM_API_URL = 'https://www.instagram.com/api/v1';
+const INSTAGRAM_API_URL = process.env.INSTAGRAM_API_URL || 'https://www.instagram.com/api/v1';
+const IG_APP_ID = process.env.INSTAGRAM_APP_ID || '936619743392459';
 
 interface PostInfo {
   id: string;
@@ -16,17 +18,22 @@ export class InstagramCommentsService {
     baseURL: INSTAGRAM_API_URL,
     headers: {
       'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36',
-      'X-IG-App-ID': '936619743392459',
+      'X-IG-App-ID': IG_APP_ID,
       'X-ASBD-ID': '129272',
     },
   });
 
   async getPostInfo(postUrl: string): Promise<PostInfo | null> {
     try {
+      if (!isValidInstagramUrl(postUrl)) {
+        console.error('Invalid Instagram post URL');
+        return null;
+      }
+
       // Extract shortcode from URL
       const shortcodeMatch = postUrl.match(/\/p\/([^/?]+)/);
       if (!shortcodeMatch) {
-        console.error('Invalid Instagram post URL');
+        console.error('Could not extract shortcode from URL');
         return null;
       }
 

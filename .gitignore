@@ -13,3 +13,5 @@ web-build/
 .env
 .env.local
 .env.*.local
+.project-config.json
+.manus-logs/

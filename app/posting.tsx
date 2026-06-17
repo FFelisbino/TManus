@@ -12,6 +12,7 @@ import {
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { getComments, getDelayConfig, addCommentHistory, createPostingSession } from '../src/database/db';
 import { instagramCommentsService } from '../src/services/instagramComments';
+import { isValidInstagramUrl } from '../src/utils/helpers';
 import { nanoid } from 'nanoid';
 import { PostingSession } from '../src/types';
 
@@ -26,6 +27,11 @@ export default function PostingScreen() {
   const handleStartPosting = async () => {
     if (!postUrl.trim()) {
       Alert.alert('Erro', 'Por favor, digite a URL da postagem');
+      return;
+    }
+
+    if (!isValidInstagramUrl(postUrl.trim())) {
+      Alert.alert('Erro', 'URL inválida. Use uma URL do Instagram no formato: https://www.instagram.com/p/...');
       return;
     }
 
