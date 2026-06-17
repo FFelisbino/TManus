@@ -1,5 +1,8 @@
 import axios from 'axios';
+import CryptoJS from 'crypto-js';
 import * as SecureStore from 'expo-secure-store';
+
+const ENCRYPTION_KEY = 'instagram-giveaway-master-key';
 
 const INSTAGRAM_BASE_URL = 'https://www.instagram.com';
 const INSTAGRAM_API_URL = 'https://www.instagram.com/api/v1';
@@ -55,10 +58,14 @@ export class InstagramAuthService {
         // Store session ID from cookies
         const cookies = loginResponse.headers['set-cookie'];
         if (cookies) {
-          const sessionIdMatch = cookies.find((c: string) => c.includes('sessionid'));
-          if (sessionIdMatch) {
-            this.sessionId = sessionIdMatch.split('=')[1].split(';')[0];
-            await SecureStore.setItemAsync(`session_${username}`, this.sessionId);
+          const sessionCookie = cookies.find((c: string) => c.includes('sessionid='));
+          if (sessionCookie) {
+            const match = sessionCookie.match(/sessionid=([^;]+)/);
+            if (match) {
+              this.sessionId = match[1];
+              await SecureStore.setItemAsync(`session_${username}`, this.sessionId);
+              await SecureStore.setItemAsync(`userid_${username}`, this.userId!);
+            }
           }
         }
 
@@ -75,8 +82,10 @@ export class InstagramAuthService {
   async restoreSession(username: string): Promise<boolean> {
     try {
       const sessionId = await SecureStore.getItemAsync(`session_${username}`);
+      const userId = await SecureStore.getItemAsync(`userid_${username}`);
       if (sessionId) {
         this.sessionId = sessionId;
+        this.userId = userId ?? null;
         this.username = username;
         return true;
       }
@@ -90,6 +99,7 @@ export class InstagramAuthService {
   async logout(username: string): Promise<void> {
     try {
       await SecureStore.deleteItemAsync(`session_${username}`);
+      await SecureStore.deleteItemAsync(`userid_${username}`);
       this.sessionId = null;
       this.userId = null;
       this.username = null;
@@ -111,7 +121,16 @@ export class InstagramAuthService {
   }
 
   isAuthenticated(): boolean {
-    return !!this.sessionId && !!this.userId;
+    return !!this.sessionId;
+  }
+
+  static encryptPassword(password: string): string {
+    return CryptoJS.AES.encrypt(password, ENCRYPTION_KEY).toString();
+  }
+
+  static decryptPassword(encrypted: string): string {
+    const bytes = CryptoJS.AES.decrypt(encrypted, ENCRYPTION_KEY);
+    return bytes.toString(CryptoJS.enc.Utf8);
   }
 }
 

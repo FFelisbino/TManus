@@ -1,5 +1,6 @@
 import * as SQLite from 'expo-sqlite';
 import { InstagramProfile, Comment, DelayConfig, CommentHistory, PostingSession } from '../types';
+import { InstagramAuthService } from '../services/instagramAuth';
 
 const db = SQLite.openDatabaseSync('giveaway_master.db');
 
@@ -74,9 +75,10 @@ export async function initializeDatabase() {
 // Profile operations
 export async function addProfile(profile: InstagramProfile): Promise<void> {
   try {
+    const encryptedPassword = InstagramAuthService.encryptPassword(profile.password);
     await db.runAsync(
       'INSERT INTO profiles (id, username, password, sessionId, createdAt) VALUES (?, ?, ?, ?, ?)',
-      [profile.id, profile.username, profile.password, profile.sessionId || null, profile.createdAt]
+      [profile.id, profile.username, encryptedPassword, profile.sessionId || null, profile.createdAt]
     );
   } catch (error) {
     console.error('Error adding profile:', error);
@@ -186,7 +188,7 @@ export async function addCommentHistory(history: CommentHistory): Promise<void> 
 export async function getCommentHistory(profileId?: string): Promise<CommentHistory[]> {
   try {
     let query = 'SELECT * FROM comment_history ORDER BY timestamp DESC';
-    let params: any[] = [];
+    let params: string[] = [];
     
     if (profileId) {
       query = 'SELECT * FROM comment_history WHERE profileId = ? ORDER BY timestamp DESC';
@@ -217,7 +219,7 @@ export async function createPostingSession(session: PostingSession): Promise<voi
 export async function getPostingSessions(profileId?: string): Promise<PostingSession[]> {
   try {
     let query = 'SELECT * FROM posting_sessions ORDER BY startTime DESC';
-    let params: any[] = [];
+    let params: string[] = [];
     
     if (profileId) {
       query = 'SELECT * FROM posting_sessions WHERE profileId = ? ORDER BY startTime DESC';

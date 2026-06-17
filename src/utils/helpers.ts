@@ -14,18 +14,18 @@ export function simulateHumanBehavior(baseDelay: number): number {
 }
 
 /**
- * Valida URL do Instagram
+ * Valida URL do Instagram (posts e reels)
  */
 export function isValidInstagramUrl(url: string): boolean {
-  const pattern = /^https?:\/\/(www\.)?instagram\.com\/p\/[a-zA-Z0-9_-]+\/?$/;
+  const pattern = /^https?:\/\/(www\.)?instagram\.com\/(p|reel)\/[a-zA-Z0-9_-]+\/?(\?[^#]*)?$/;
   return pattern.test(url);
 }
 
 /**
- * Extrai shortcode da URL
+ * Extrai shortcode da URL (posts e reels)
  */
 export function extractShortcodeFromUrl(url: string): string | null {
-  const match = url.match(/\/p\/([^/?]+)/);
+  const match = url.match(/\/(?:p|reel)\/([^/?]+)/);
   return match ? match[1] : null;
 }
 
